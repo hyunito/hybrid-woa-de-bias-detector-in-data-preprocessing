@@ -75,7 +75,7 @@ def load_provenance_data(rows, reload: bool = False):
                 "rate_before": rate_before,
                 "delta_selection_rate": delta_rate
             }
-
+            # Combined Fitness
             _fitness_cache[(script, trans, demo_key)] = spd + abs(1 - di)
         
     _logs_cache = True
