@@ -675,16 +675,13 @@ export default function Results() {
                       {isRootCause ? (
                         <div className="relative group inline-block cursor-help">
                           <span className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-300 hover:border-rose-400 hover:bg-rose-100/80 px-2.5 py-0.5 rounded-full flex items-center gap-1 transition-all shadow-2xs">
-                            <i className="bi bi-lightning-charge-fill text-[9px] text-rose-500 animate-pulse" />
-                            <span>Active Root Cause (Δ {(currentBias!.delta_selection_rate! * 100).toFixed(1)}%)</span>
-                            <i className="bi bi-question-circle-fill text-[10px] text-rose-400 group-hover:text-rose-600 transition-colors ml-0.5" />
+                            <i className="text-[9px] text-rose-500 animate-pulse" />
+                            <span>Active Root Cause ({(currentBias!.delta_selection_rate! * 100).toFixed(1)}%)</span>
+                            <i className="bi bi-info-circle text-[10px] text-rose-400 group-hover:text-rose-600 transition-colors ml-0.5" />
                           </span>
 
                           <div className="absolute bottom-full right-0 mb-2 hidden group-hover:flex flex-col z-[100] w-72 p-2.5 bg-[#0F1B2B] text-left whitespace-normal text-white text-[11px] leading-relaxed rounded-xl shadow-xl pointer-events-none transition-all">
                             <span>
-                              <strong className="text-rose-400 font-semibold block mb-0.5">
-                                Active Root Cause (Δ {(currentBias!.delta_selection_rate! * 100).toFixed(1)}%)
-                              </strong>
                               This data preparation step directly introduced unfairness. The approval rate for this group dropped by {(Math.abs(currentBias!.delta_selection_rate! * 100)).toFixed(1)}% during this step, proving this transformation actively caused the disparity.
                             </span>
                             <div className="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-[#0F1B2B]" />
@@ -725,9 +722,6 @@ export default function Results() {
                       <i className="bi bi-people-fill text-xs text-blue-600" />
                       Highest Bias Demographic Group
                     </span>
-                    <span className="text-[10px] font-bold uppercase px-2 py-0.5 rounded-md bg-rose-50 text-rose-700 border border-rose-200">
-                      Most Disadvantaged Cohort
-                    </span>
                   </div>
 
                   <div>
@@ -767,35 +761,6 @@ export default function Results() {
                         <span className="text-xs sm:text-[13px] font-bold uppercase tracking-wider text-slate-800">
                           Why is this group considered biased?
                         </span>
-                      </div>
-
-                      {/* Status Pill with Tooltip */}
-                      <div className="relative group inline-block cursor-help">
-                        <span className={cn(
-                          "text-xs font-bold uppercase tracking-wide px-2.5 py-1 rounded-lg border flex items-center gap-1.5 shadow-2xs transition-colors cursor-help",
-                          isRootCause
-                            ? "bg-rose-50 text-rose-700 border-rose-300 hover:bg-rose-100/90"
-                            : "bg-white text-slate-700 border-slate-300 hover:bg-slate-50"
-                        )}>
-                          <span className={cn(
-                            "w-2 h-2 rounded-full",
-                            isRootCause ? "bg-rose-600 animate-pulse" : "bg-slate-400"
-                          )} />
-                          <span>{isRootCause ? "Root Cause" : "Carrier"}</span>
-                          <i className="bi bi-question-circle-fill text-[10px] text-slate-400 group-hover:text-slate-600 ml-0.5" />
-                        </span>
-
-                        <div className="absolute bottom-full right-0 mb-2 hidden group-hover:flex flex-col z-[100] w-72 p-2.5 bg-[#0F1B2B] text-left whitespace-normal text-white text-[11px] leading-relaxed rounded-xl shadow-xl pointer-events-none transition-all">
-                          <span>
-                            <strong className="text-amber-400 font-semibold block mb-0.5">
-                              {isRootCause ? "Active Bias Injection" : "Upstream Inherited Bias"}
-                            </strong>
-                            {isRootCause
-                              ? "This step actively reduced positive outcome rates for this demographic group, creating the disparity."
-                              : "This step caused no rate drop; the bias originated from an earlier transformation in the pipeline."}
-                          </span>
-                          <div className="absolute top-full right-4 -mt-1 border-4 border-transparent border-t-[#0F1B2B]" />
-                        </div>
                       </div>
                     </div>
 
