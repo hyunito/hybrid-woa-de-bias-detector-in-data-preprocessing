@@ -21,7 +21,7 @@ Before running the project, verify that the following dependencies are installed
 From the repository root, install the required Python packages:
 
 ```bash
-pip install fastapi "uvicorn[standard]" websockets python-multipart pydantic pandas numpy psycopg2-binary psutil python-dotenv folktables ipykernel
+python -m pip install -r requirements.txt
 ```
 
 
@@ -36,5 +36,15 @@ npm install
 
 Once started, open your browser and navigate to:
 **[http://localhost:5173](http://localhost:5173)**
+
+## Portable Windows Build
+
+The portable build requires 64-bit Python 3.13.13, Node.js, and npm on the build machine. From the repository root, run:
+
+```powershell
+.\build_portable.ps1
+```
+
+The script builds the frontend, downloads the matching embeddable Python runtime, installs the packages from `requirements.txt`, and creates `portable-build\PROBA-Portable`. Launch `PROBA.exe` (or `Start PROBA.bat`) to open the app in your browser. The backend shuts down when its app tabs close; if the browser cannot send a close notice, it shuts down after about 90 seconds without a heartbeat. If the output folder already exists, preserve any data you need and move or remove that specific folder before rebuilding. The build excludes local backend settings, audit history, and provenance data; the app creates fresh storage when launched. Node.js is needed only on the build machine, not to run the portable app.
 
 

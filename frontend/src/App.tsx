@@ -43,6 +43,59 @@ export default function App() {
     // Pipeline scripts and dataset stay securely in their respective backend folders
   }, []);
 
+  useEffect(() => {
+    const clientId =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    let warned = false;
+
+    const sendHeartbeat = async () => {
+      try {
+        const response = await fetch("http://127.0.0.1:8000/api/app/heartbeat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ client_id: clientId }),
+        });
+        if (!response.ok) {
+          throw new Error(`Heartbeat returned HTTP ${response.status}`);
+        }
+        warned = false;
+      } catch (error) {
+        if (!warned) {
+          console.warn("Could not reach the PROBA backend heartbeat endpoint.", error);
+          warned = true;
+        }
+      }
+    };
+
+    const releaseClient = () => {
+      const body = new Blob([JSON.stringify({ client_id: clientId })], {
+        type: "application/json",
+      });
+      if (!navigator.sendBeacon("http://127.0.0.1:8000/api/app/heartbeat/close", body)) {
+        void fetch("http://127.0.0.1:8000/api/app/heartbeat/close", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ client_id: clientId }),
+          keepalive: true,
+        }).catch(() => {});
+      }
+    };
+
+    void sendHeartbeat();
+    const heartbeatInterval = window.setInterval(() => {
+      void sendHeartbeat();
+    }, 10_000);
+    window.addEventListener("pagehide", releaseClient);
+
+    return () => {
+      window.clearInterval(heartbeatInterval);
+      window.removeEventListener("pagehide", releaseClient);
+      releaseClient();
+    };
+  }, []);
+
   return (
     <BrowserRouter>
       <div className="flex h-screen w-screen overflow-hidden bg-gradient-to-br from-[#122336] via-[#253D56] to-[#3C5774]">

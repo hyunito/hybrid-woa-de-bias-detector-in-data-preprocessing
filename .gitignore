@@ -9,6 +9,8 @@ __pycache__/
 !storage/**/*.json
 !storage/*.json
 *.txt
+!requirements.txt
 *.docx
 experiments/inputs_for_ui
 Thesis Paper.pdf
+portable-build/
