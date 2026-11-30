@@ -9,6 +9,8 @@ $repositoryRoot = $PSScriptRoot
 $requirementsFile = Join-Path $repositoryRoot "requirements.txt"
 $frontendDirectory = Join-Path $repositoryRoot "frontend"
 $frontendBuild = Join-Path $repositoryRoot "frontend\dist"
+$iconSource = Join-Path $frontendDirectory "public\icons\proba-icon.ico"
+$legacyIconSource = Join-Path $frontendBuild "icons\proba-icon.ico"
 $backendSource = Join-Path $repositoryRoot "backend"
 $launcherSource = Join-Path $repositoryRoot "launcher.py"
 $outputRoot = Join-Path $repositoryRoot "portable-build"
@@ -20,6 +22,14 @@ if (-not (Test-Path -LiteralPath $requirementsFile -PathType Leaf)) {
 }
 if (-not (Test-Path -LiteralPath (Join-Path $backendSource "server.py") -PathType Leaf)) {
     throw "Backend server.py was not found at $backendSource"
+}
+if (-not (Test-Path -LiteralPath $iconSource -PathType Leaf)) {
+    if (Test-Path -LiteralPath $legacyIconSource -PathType Leaf) {
+        $iconSource = $legacyIconSource
+    }
+    else {
+        throw "PROBA icon not found. Copy proba-icon.ico to $iconSource before building."
+    }
 }
 if (-not (Test-Path -LiteralPath $launcherSource -PathType Leaf)) {
     throw "Launcher source was not found at $launcherSource"
@@ -43,24 +53,9 @@ if ($hostPython -ne "$pythonVersion|64") {
     throw "Expected 64-bit Python $pythonVersion, but found '$hostPython'."
 }
 
-$npmCommand = Get-Command npm.cmd -ErrorAction Stop
-Write-Host "Building the frontend..."
-Push-Location $frontendDirectory
-try {
-    & $npmCommand.Source run build
-    if ($LASTEXITCODE -ne 0) {
-        throw "Frontend build failed. Ensure frontend dependencies are installed with 'npm ci'."
-    }
-}
-finally {
-    Pop-Location
-}
-if (-not (Test-Path -LiteralPath (Join-Path $frontendBuild "index.html") -PathType Leaf)) {
-    throw "Frontend build completed without producing frontend\dist\index.html."
-}
-
 $temporaryRoot = Join-Path ([System.IO.Path]::GetTempPath()) ("proba-portable-" + [guid]::NewGuid().ToString("N"))
 $runtimeArchive = Join-Path $temporaryRoot "python-embed.zip"
+$iconForBuild = Join-Path $temporaryRoot "proba.ico"
 $runtimeRoot = Join-Path $appRoot "runtime"
 $sitePackages = Join-Path $runtimeRoot "Lib\site-packages"
 $appCreated = $false
@@ -70,6 +65,42 @@ try {
     New-Item -ItemType Directory -Path $outputRoot -Force | Out-Null
     New-Item -ItemType Directory -Path $appRoot -Force | Out-Null
     $appCreated = $true
+
+    Copy-Item -LiteralPath $iconSource -Destination $iconForBuild
+    $iconBytes = [System.IO.File]::ReadAllBytes($iconForBuild)
+    if (
+        $iconBytes.Length -lt 6 -or
+        $iconBytes[0] -ne 0 -or
+        $iconBytes[1] -ne 0 -or
+        $iconBytes[2] -ne 1 -or
+        $iconBytes[3] -ne 0 -or
+        (($iconBytes[4] -bor ($iconBytes[5] -shl 8)) -lt 1)
+    ) {
+        throw "The PROBA icon is not a valid .ico file: $iconSource"
+    }
+
+    if ($iconSource -eq $legacyIconSource) {
+        $durableIconDirectory = Split-Path -Parent (Join-Path $frontendDirectory "public\icons\proba-icon.ico")
+        New-Item -ItemType Directory -Path $durableIconDirectory -Force | Out-Null
+        Copy-Item -LiteralPath $iconForBuild -Destination (Join-Path $durableIconDirectory "proba-icon.ico")
+        Write-Host "Saved the icon under frontend\public\icons so frontend builds preserve it."
+    }
+
+    $npmCommand = Get-Command npm.cmd -ErrorAction Stop
+    Write-Host "Building the frontend..."
+    Push-Location $frontendDirectory
+    try {
+        & $npmCommand.Source run build
+        if ($LASTEXITCODE -ne 0) {
+            throw "Frontend build failed. Ensure frontend dependencies are installed with 'npm ci'."
+        }
+    }
+    finally {
+        Pop-Location
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $frontendBuild "index.html") -PathType Leaf)) {
+        throw "Frontend build completed without producing frontend\dist\index.html."
+    }
 
     [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
     Write-Host "Downloading Python $pythonVersion (64-bit)..."
@@ -154,6 +185,7 @@ try {
         --clean `
         --onefile `
         --windowed `
+        --icon $iconForBuild `
         --name PROBA `
         --distpath $appRoot `
         --workpath (Join-Path $temporaryRoot "pyinstaller-work") `
